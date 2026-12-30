@@ -4,7 +4,7 @@ const modes=['Grid Shot','Headshot','Smooth tracking','Strafe tracking'],tips=['
 let data=JSON.parse(localStorage.vectorAim||'{"custom":[],"runs":[],"sens":0.35,"cross":"#ffffff"}')
 // Keep the existing storage key so upgrading the trainer retains local history.
 data.finder??={}
-let sampler=null
+let sampler=null,analysisRun=null
 function persist(){localStorage.vectorAim=JSON.stringify(data)}
 const targetPresets={Lime:'#bcff47',Red:'#ff414c',Orange:'#ff952b',Yellow:'#ffed00',Cyan:'#00eeff',Purple:'#aa66ff',Pink:'#ff42aa',White:'#ffffff'}
 function targetStyle(color,solid){
@@ -300,6 +300,7 @@ function draw(){
  }
  c.restore()
  paintCross(c,W/2,H/2,data.profiles[data.active])
+ analysisRun?.display(performance.now(),yaw,pitch,targets)
 }
 function tick(now){
  if(!live)return
@@ -312,10 +313,21 @@ function tick(now){
  if(t.m>1){let on=wasOn;if(on){onTime+=dt;if(!lockedOn)play('hit')}lockedOn=on
  }
  sampler?.frame(performance.now(),yaw,pitch,targets)
+ if(t.m>1)analysisRun?.track(elapsed,dt,targets[0],wasOn,over()>=0)
  draw()
  const result=stats()
  if(elapsed>=seconds){finishRun(result);return}
  requestAnimationFrame(tick)
+}
+function rememberRun(run,points=[]){
+ run.at=Date.now()
+ run.key=run.at+'-'+Math.random().toString(36).slice(2)
+ data.runs.unshift(run)
+ const expired=data.runs.length>500?data.runs.pop():null
+ let saved=true
+ try{persist()}catch{saved=false}
+ ShotArchive.save(run.key,points,saved?expired?.key:null,saved)
+ return saved
 }
 function finishRun({score,acc}){
  const prior=currentRuns()
@@ -325,19 +337,20 @@ function finishRun({score,acc}){
  play('finish')
  const measurement=sampler&&AimFinder.complete(data.finder,sampler,seconds)
  if(sampler)data.lastRaw=raw
- data.runs.unshift({score,acc,id:t.id,seconds,name,date:new Date().toLocaleString(),sens:data.sens,dpi:data.dpi||800})
- data.runs.length=Math.min(500,data.runs.length)
+ const report=analysisRun.finish()
+ const run={score,acc,id:t.id,seconds,name,date:new Date().toLocaleString(),sens:data.sens,dpi:data.dpi||800,raw,metrics:report.summary}
+ const saved=rememberRun(run,report.points)
  stop()
- persist()
  refreshBar()
  popup(record?'New personal best':'Task complete',detail,'Play again',begin)
  $('fields').innerHTML='<div id="resultName"></div><div class="stats results"><div><span>Score</span><b>'+score.toLocaleString()+'</b></div><div><span>Accuracy</span><b>'+acc+'</b></div><div><span>Best</span><b>'+$('best').textContent+'</b></div></div>'
  $('resultName').textContent=name
+ Dashboard.recap(run,saved)
  if(measurement)showMeasurement(measurement)
 }
-function stop(){live=false;sampler=null;document.exitPointerLock();arena.classList.remove('live');$('hud').hidden=true;reset();size()}
+function stop(){live=false;sampler=null;analysisRun=null;document.exitPointerLock();arena.classList.remove('live');$('hud').hidden=true;reset();size()}
 async function begin(){
- if(live||requesting||modal.open||$('confirmDelete').open||!$('noTasks').hidden)return
+ if(live||requesting||modal.open||$('analyticsPanel').open||$('confirmDelete').open||!$('noTasks').hidden)return
  if(t===reactionTask)return reaction.begin()
  if(arena.classList.contains('expanded'))enlarge(false)
  document.activeElement.blur()
@@ -353,6 +366,8 @@ document.onpointerlockchange=()=>{
   $('inputMode').firstChild.textContent=raw?'Raw input':'Standard input'
   $('hud').hidden=false
   reset()
+  analysisRun=new Insights.Capture({tracking:t.m>1,single:targets.length===1,seconds})
+  if(t.m>1)analysisRun.track(0,0,targets[0],false,over()>=0)
   size()
   sampler=new AimFinder.Session({...aimProfile(),raw,tracking:t.m>1,moving:t.k!==undefined&&t.v>0})
   last=performance.now()
@@ -366,13 +381,16 @@ document.onmousemove=e=>{
  const x=yaw,y=pitch
  yaw=Math.max(-48,Math.min(48,x+e.movementX*.07*data.sens))
  pitch=Math.max(-28,Math.min(28,y+e.movementY*.07*data.sens))
+ analysisRun?.move(yaw-x,pitch-y)
  sampler?.move(e.timeStamp,x,y,yaw,pitch,Math.abs(yaw)===48||Math.abs(pitch)===28)
 }
 document.onmousedown=e=>{
  if(!live||e.button||t.m>=2)return
- sampler?.shot(e.timeStamp,targets,t.r*scale)
+ const radius=analysisRun?.kind==='single'?targets[0]?.r||t.r:t.r
+ const landing=sampler?.shot(e.timeStamp,targets,radius*scale)
  shots++
  const i=over()
+ analysisRun?.click(e.timeStamp,elapsed,yaw,pitch,targets,i,project,analysisRun.kind==='single'?landing:null)
  if(i<0){
   play('miss')
   if(t.k===5)scale=Math.min(1.6,scale+.12)
@@ -416,8 +434,11 @@ function showHistory(scoped){
  records.id='records'
  if(!results.length)records.textContent=scoped?'Complete this task to see your scores here.':'Complete a task to see your results here.'
  for(const r of results){
-  const row=document.createElement('div')
+  const row=document.createElement('button')
+  row.type='button'
   row.className='record'
+  row.title='Review this run in Analytics'
+  row.onclick=()=>Dashboard.open(r)
   row.innerHTML='<div><strong></strong><small></small></div><b></b><span></span>'
   row.querySelector('strong').textContent=r.name
   if(r.id===reactionTask.id){
@@ -472,7 +493,7 @@ function enlarge(open){
 $('expand').onclick=()=>enlarge(!arena.classList.contains('expanded'))
 document.onkeydown=e=>{
  if(reaction.active){reaction.key(e);return}
- if(modal.open||$('confirmDelete').open||live||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+ if(modal.open||$('analyticsPanel').open||$('confirmDelete').open||live||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
  if(e.key==='Escape'&&arena.classList.contains('expanded')){enlarge(false);return}
  if(e.target===$('search')){
   if(e.key==='Escape'){$('search').blur();clearFilters()}
