@@ -125,6 +125,7 @@ const AimFinder = (() => {
       }
       this.events.push({kind:'flick',ms:stop.at-a.at,expected:[target.x-a.x,target.y-a.y],observed:[stop.x-a.x,stop.y-a.y]})
       this.invalid--
+      return {outside:Math.hypot(stop.x-target.x,stop.y-target.y)>radius}
     }
     summary(seconds){
       const row=model.summarize({...this.profile,seconds,events:this.events})

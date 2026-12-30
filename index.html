@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SoulStrife — Aim Trainer</title>
 <link rel="stylesheet" href="soulstrife.css">
+<link rel="stylesheet" href="analytics/dashboard.css">
 </head>
 <body>
 <header>
  <div class="brand" aria-label="SoulStrife"><svg viewBox="0 0 40 32" fill="currentColor" aria-hidden="true"><path d="M13 1H40L33 8H15L12 12H3ZM3 14H37L27 31H0L7 24H25L27 20H9Z"/></svg>SOULSTRIFE</div>
- <nav><button class="active" id="train" data-icon="game">Practice</button><button id="finder" aria-label="Sensitivity finder" data-icon="pulse">Sens finder</button><button id="historyBtn" data-icon="history">History</button></nav>
+ <nav><button class="active" id="train" data-icon="game">Practice</button><button id="analyticsBtn" data-icon="chart">Analytics</button><button id="finder" aria-label="Sensitivity finder" data-icon="pulse">Sens finder</button><button id="historyBtn" data-icon="history">History</button></nav>
  <div class="tools">
   <button id="crossBtn" data-icon="cross" aria-label="Crosshair"><span>Crosshair</span></button>
   <button id="sounds" data-icon="sound" aria-label="Sound"><span>Sound</span></button>
@@ -73,7 +74,7 @@
   </div>
  </section>
  <section class="performance">
-  <div class="row"><h2>Task stats</h2><button id="taskHistory">View history <i data-icon="arrow"></i></button></div>
+  <div class="row"><h2>Task stats</h2><button id="reviewTask" class="end" data-icon="chart">Analyze</button><button id="taskHistory">View history <i data-icon="arrow"></i></button></div>
   <div class="stats">
    <div><span data-icon="trophy">Personal best</span><b id="best">—</b></div>
    <div><span data-icon="chart">Last score</span><b id="lastScore">—</b></div>
@@ -93,9 +94,30 @@
  <p id="deleteNote"></p>
  <div class="row"><button id="cancelDelete" autofocus>Cancel</button><button id="confirmTaskDelete">Delete task</button></div>
 </dialog>
+<dialog id="analyticsPanel" aria-labelledby="reportHeading">
+ <div class="reportHead">
+  <div class="row"><h2 id="reportHeading"><i data-icon="chart"></i> Analytics</h2>
+   <button class="icon" id="closeReport" data-icon="x" aria-label="Close analytics"></button></div>
+  <div class="reportFilters">
+   <label>Task and duration<select id="reportTask"></select></label>
+   <label id="profileLabel">Sensitivity and DPI<select id="reportProfile"></select></label>
+   <label>Period<select id="reportPeriod"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="0">All history</option></select></label>
+  </div>
+  <div id="reportTabs" role="group" aria-label="Analysis view">
+   <button data-view="overview">Overview</button>
+   <button data-view="detail" id="detailTab">Shot map</button>
+   <button data-view="progress">Progress</button>
+   <button data-view="settings" id="sensitivityTab">Sensitivity</button>
+  </div>
+ </div>
+ <div id="reportContent" aria-live="polite"></div>
+</dialog>
+<script src="analytics/metrics.js"></script>
+<script src="analytics/archive.js"></script>
 <script src="range.js"></script>
 <script src="sensitivity-study/model.js"></script>
 <script src="aim-finder.js"></script>
 <script src="reaction.js"></script>
 <script src="trainer.js"></script>
+<script src="analytics/dashboard.js"></script>
 </body></html>

@@ -88,12 +88,11 @@ const reaction=(()=>{
   const record=previous.length&&average<Math.min(...previous.map(r=>r.average))
   const run={id:reactionTask.id,name:reactionTask.name,average,times:[...times],early,date:new Date().toLocaleString()}
   exit()
-  data.runs.unshift(run)
-  data.runs.length=Math.min(500,data.runs.length)
-  persist()
+  const saved=rememberRun(run)
   updateStats()
   popup(record?'New best average':'Reaction time','Lower is faster. Early presses are excluded. Display and input latency affect these times.','Test again',begin)
   $('fields').innerHTML='<div class="stats results"><div><span>Average</span><b>'+ms(average)+'</b></div><div><span>Fastest</span><b>'+ms(fastest)+'</b></div><div><span>Early</span><b>'+run.early+'</b></div></div><div id="reactionRounds"></div>'
+  Dashboard.recap(run,saved)
   for(const [i,n] of run.times.entries()){
    const row=document.createElement('div')
    row.className='reactionRow'
