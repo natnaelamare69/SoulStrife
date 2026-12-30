@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoulStrife — Aim Trainer</title>
+<link rel="stylesheet" href="soulstrife.css">
+</head>
+<body>
+<header>
+ <div class="brand" aria-label="SoulStrife"><svg viewBox="0 0 40 32" fill="currentColor" aria-hidden="true"><path d="M13 1H40L33 8H15L12 12H3ZM3 14H37L27 31H0L7 24H25L27 20H9Z"/></svg>SOULSTRIFE</div>
+ <nav><button class="active" id="train" data-icon="game">Practice</button><button id="finder" aria-label="Sensitivity finder" data-icon="pulse">Sens finder</button><button id="historyBtn" data-icon="history">History</button></nav>
+ <div class="tools">
+  <button id="crossBtn" data-icon="cross" aria-label="Crosshair"><span>Crosshair</span></button>
+  <button id="sounds" data-icon="sound" aria-label="Sound"><span>Sound</span></button>
+  <button id="settings" data-icon="gear" aria-label="Settings"><span>Settings</span></button>
+ </div>
+</header>
+<div class="layout">
+<aside>
+ <div class="libraryHead">
+  <div class="row"><h2>Task library <small id="count"></small></h2><button class="icon" id="library" data-icon="sliders" title="Manage built-in tasks" aria-label="Manage built-in tasks"></button></div>
+  <div class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks"><kbd>/</kbd></div>
+  <div id="filters"><button data-type="all">All</button><button data-type="click">Clicking</button><button data-type="track">Tracking</button><button data-type="star" data-icon="star" aria-label="Favorites" title="Favorites"></button></div>
+ </div>
+ <div id="list">
+  <section><h3>My tasks</h3><div id="custom"></div></section>
+  <section><h3>Core tasks</h3><div id="cards"></div></section>
+  <section><h3>Benchmarks</h3><div id="bench"></div><p class="footnote">Practice drills inspired by Voltaic. Scores are unofficial.</p></section>
+  <div id="empty" hidden><p></p><button id="clear">Show all tasks</button></div>
+ </div>
+ <footer><button id="create" data-icon="plus">New task</button></footer>
+</aside>
+<main>
+ <section id="noTasks" hidden>
+  <h2>Your library is empty</h2>
+  <p>Restore built-in tasks or create a custom drill to start training.</p>
+  <button id="restoreTasks" class="primary" data-icon="sliders">Manage built-in tasks</button>
+ </section>
+ <div class="top">
+  <div class="intro">
+   <div class="titleRow"><h1 id="title"></h1><span id="tag"></span><button id="edit" class="icon" data-icon="edit" aria-label="Edit task" title="Edit task" hidden></button><button id="deleteTask" class="icon" data-icon="trash" aria-label="Delete task" title="Delete task"></button></div>
+   <p id="desc"></p>
+  </div>
+  <div class="actions">
+   <button id="durationBtn" data-icon="timer" title="Change duration"><span></span><i data-icon="down"></i></button>
+   <button id="start" class="primary" data-icon="play">Start task <kbd>Space</kbd></button>
+  </div>
+ </div>
+ <section class="range">
+  <div class="arena" id="arena">
+   <canvas id="view" aria-label="Practice range"></canvas>
+   <button id="reactionPad" type="button" hidden>
+    <span id="trialCount"></span>
+    <svg viewBox="0 0 40 48" aria-hidden="true"><path fill="currentColor" d="M23 1 3 28h14l-3 19 23-29H23z"/></svg>
+    <strong id="reactionCue" aria-live="polite"></strong>
+    <span id="reactionHint"></span>
+    <span id="trialTimes"></span>
+   </button>
+   <button hidden id="quitTest">Exit <kbd>Esc</kbd></button>
+   <div class="preview"><span></span>Preview</div>
+   <button id="expand" data-icon="expand" aria-label="Expand preview" title="Expand preview"></button>
+   <div hidden id="hud">
+    <div><span>Time</span><b id="time"></b></div><div><span>Score</span><b id="score"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div>
+   </div>
+   <div id="inputMode"><span></span> · Esc to exit</div>
+  </div>
+  <div class="bar">
+   <button id="environment" data-icon="grid" title="Grid settings"><span></span><i data-icon="down"></i></button>
+   <button id="targetBtn"><span>Target color</span></button>
+   <button id="quickCross" data-icon="cross" title="Edit crosshair"><span></span></button>
+   <button id="quickSens" class="end" data-icon="mouse" title="Aim settings"><span></span></button>
+  </div>
+ </section>
+ <section class="performance">
+  <div class="row"><h2>Task stats</h2><button id="taskHistory">View history <i data-icon="arrow"></i></button></div>
+  <div class="stats">
+   <div><span data-icon="trophy">Personal best</span><b id="best">—</b></div>
+   <div><span data-icon="chart">Last score</span><b id="lastScore">—</b></div>
+   <div><span data-icon="bull">Avg. accuracy</span><b id="average">—</b></div>
+   <div><span data-icon="layers">Runs</span><b id="runs">0</b></div>
+  </div>
+ </section>
+</main>
+</div>
+<dialog id="modal" aria-labelledby="heading"><form id="form">
+ <div class="row"><h2 id="heading"></h2><button type="button" class="icon" id="closeBtn" aria-label="Close" data-icon="x"></button></div>
+ <div id="fields"></div><p id="note"></p>
+ <div class="row dialogActions"><button type="button" id="removeBtn" hidden>Delete</button><button class="primary end" id="save">Save</button></div>
+</form></dialog>
+<dialog id="confirmDelete" aria-labelledby="deleteHeading" aria-describedby="deleteNote">
+ <h2 id="deleteHeading"></h2>
+ <p id="deleteNote"></p>
+ <div class="row"><button id="cancelDelete" autofocus>Cancel</button><button id="confirmTaskDelete">Delete task</button></div>
+</dialog>
+<script src="range.js"></script>
+<script src="sensitivity-study/model.js"></script>
+<script src="aim-finder.js"></script>
+<script src="reaction.js"></script>
+<script src="trainer.js"></script>
+</body></html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensitivity study · SoulStrife</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--lime:#beff60;--blue:#69dcf6;--line:#2e3239;--muted:#acb1be}
+body{background:#0d0e11;color:#f6f8fb;font:15px/1.5 "Segoe UI",sans-serif;margin:0}
+main{width:min(1020px,92vw);margin:32px auto}
+header,.row,nav,.numbers{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+header b{font:italic 900 22px "Arial Black",sans-serif;letter-spacing:-1px}
+header b:before{content:"";display:inline-block;background:var(--lime);width:28px;height:22px;margin-right:9px;vertical-align:middle;clip-path:polygon(32% 3%,100% 3%,82% 25%,37% 25%,30% 38%,8% 38%,8% 44%,93% 44%,68% 97%,0 97%,18% 75%,63% 75%,68% 63%,22% 63%,8% 44%,8% 38%)}
+small,output,.label{font:600 12px Consolas,monospace;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+small{color:var(--lime)}
+h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1.7px;margin:25px 0 2px}
+h2{font-size:18px;margin:0 0 12px}
+p{margin:0;color:var(--muted);font-size:14px}
+nav{margin:24px 0 18px;flex-wrap:wrap;gap:8px}
+button,input{font:inherit;color:inherit;background:#1d2025;border:1px solid #353941;border-radius:8px;padding:9px 14px}
+button{font-size:14px;cursor:pointer;font-weight:600}
+button:hover{border-color:#77808d}
+button[aria-pressed=true]{background:#24311c;color:var(--lime);border-color:#688d38}
+.columns{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+section,details{border:1px solid var(--line);border-radius:15px;background:#16181d;padding:24px;min-width:0}
+label{display:block;font-size:14px;flex:1;min-width:0}
+input{width:100%;margin-top:7px}
+input[type=range]{padding:0;margin:14px 0 0;accent-color:var(--lime)}
+input:disabled{opacity:.5}
+#track{accent-color:var(--blue)}
+.control{margin-top:22px}
+#fout,.positive{color:var(--lime)}
+#tout{color:var(--blue)}
+.numbers{font-size:clamp(32px,5vw,54px);font-weight:700;letter-spacing:-2px;font-variant-numeric:tabular-nums;line-height:1.35}
+#before{color:#9298a4;font-weight:500}
+#after{color:var(--lime)}
+.numbers span{font-weight:400;color:#727783;font-size:.62em}
+#reason{min-height:48px;margin:7px 0 15px}
+#plot{display:block;width:100%;border-radius:10px;background-color:#10141a;background-image:linear-gradient(#869aba12 1px,transparent 1px),linear-gradient(90deg,#869aba12 1px,transparent 1px);background-size:22px 22px}
+#window{font-size:13px;margin-top:12px}
+details{margin-top:16px;padding:16px 24px}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:12px;max-width:83ch}
+a{color:var(--blue)}
+#status{margin-top:15px;color:#ffd19c}
+#status:empty{display:none}
+@media(max-width:730px){.columns{grid-template-columns:1fr}main{margin-top:18px}section{padding:18px}nav{gap:6px}button{padding:8px 10px}header b{font-size:18px}small{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>SOULSTRIFE</b><small id="source">Simulated data</small></header>
+<h1>Sensitivity study</h1>
+<p>Explore how flick distance and tracking speed could inform a VALORANT sensitivity trial. This experiment runs locally and never changes your settings.</p>
+<nav aria-label="Simulations">
+<button>Overshoot</button><button>Undershoot</button><button>Balanced</button><button>Mixed signals</button><button>Inconsistent</button><button>Too early</button>
+</nav>
+<div class="columns">
+<section>
+<h2>Test conditions</h2>
+<div class="row">
+<label>Current sensitivity<input type="number" id="sens" min="0.001" max="10" step=".001" value=".350" required></label>
+<label>Mouse DPI<input type="number" id="dpi" min="1" max="100000" value="800" required></label>
+</div>
+<div id="sim">
+<label class="control"><span class="row">Flick distance error <output id="fout"></output></span><input type="range" id="flick" min="-20" max="20"></label>
+<label class="control"><span class="row">Tracking speed error <output id="tout"></output></span><input type="range" id="track" min="-20" max="20"></label>
+<label class="control"><span class="row">Run-to-run variation <output id="vout"></output></span><input type="range" id="variation" min="0" max="18"></label>
+<label class="control"><span class="row">One-minute runs <output id="nout"></output></span><input type="range" id="count" min="1" max="112"></label>
+</div>
+<p id="status" role="alert"></p>
+</section>
+<section aria-live="polite" id="readout">
+<div class="label" id="label"></div>
+<div class="numbers"><b id="before"></b><span>→</span><b id="after"></b></div>
+<p id="reason"></p>
+<svg id="plot" viewBox="0 0 480 170" role="img" aria-label="Median movement compared with the target"></svg>
+<p id="window"></p>
+</section>
+</div>
+<details><summary>How to read this model</summary>
+<p>The vertical line marks the intended distance or speed. A positive value means the movement went farther or faster. A negative value means it fell short or lagged. The display uses the latest completed seven-minute checkpoint. Before that, the plot shows preliminary measurements.</p>
+<p>The model checks the typical error across runs. If eligible signals agree, it tests a partial correction capped at 5%. Disagreement, large variation, or too little evidence keeps the current value. Timing errors can mimic sensitivity errors. Test any suggestion against the original setting.</p>
+<p>This is an independent hypothesis based on the <a href="https://aimlabs.com/articles/aimlabs/aimlabs-mouselabs-explained-smarter-sensitivity-finder-better-results/">public Mouselabs description</a>. Its thresholds, weighting and example data are original. It has no connection to an Aimlabs account.</p>
+</details>
+<details><summary>Replay local measurements</summary>
+<p>Choose a JSON array of runs in chronological order using the format in the <a href="ANALYSIS.md">study notes</a>. Set the matching sensitivity and DPI above. Only local files up to 5 MB are read. Choose a simulation to return to generated data.</p>
+<input id="file" type="file" accept=".json" aria-label="Load measurement file">
+</details>
+</main>
+<script src="model.js"></script>
+<script>
+const el=id=>document.getElementById(id)
+const examples=[[8,6,1,7],[-9,-8,1,7],[1,-1,1,7],[9,-8,1,7],[0,0,12,14],[9,8,1,4]]
+const buttons=[...document.querySelectorAll('nav button')]
+const inputs=['flick','track','variation','count']
+const number=id=>Number(el(id).value)
+const signed=n=>(n>0?'+':'')+Number(n.toFixed(1))+'%'
+let replay=null
+const reasons={
+ collect:'Gather seven qualifying minutes before comparing settings.',
+ sparse:'Collect at least three usable runs of the same type before changing sensitivity.',
+ mixed:'Flick and tracking evidence disagree. Keep this setting and check the two skills separately.',
+ unstable:'The direction of the error varies across runs. Repeat under similar conditions.',
+ balanced:'Typical errors fall within the model’s tolerance. There is no clear reason to change.',
+ limit:'The suggested change is outside the allowed range or too small to represent.',
+ lower:'Movement consistently goes too far or too fast. Try a small decrease and compare accuracy at the same pace.',
+ raise:'Movement consistently falls short or lags. Try a small increase and compare accuracy at the same pace.'
+}
+function render(){
+ el('status').textContent=''
+ el('source').textContent=replay?'Local replay':'Simulated data'
+ el('sim').hidden=!!replay
+ if(!el('sens').validity.valid||!el('dpi').validity.valid){
+  el('readout').hidden=true
+  el('status').textContent='Enter a sensitivity from 0.001 to 10 and a positive whole-number DPI.'
+  return
+ }
+ el('readout').hidden=false
+ const profile={sens:number('sens'),dpi:number('dpi')}
+ const rows=replay||Study.example({...profile,flickGain:1+number('flick')/100,trackGain:1+number('track')/100,scatter:number('variation')/100,count:number('count')})
+ const r=Study.analyze(rows,profile)
+ el('fout').textContent=signed(number('flick'))
+ el('tout').textContent=signed(number('track'))
+ el('vout').textContent='±'+number('variation')+' pp'
+ el('nout').textContent=number('count')
+ el('label').textContent=r.reason==='collect'?'Collecting evidence':r.proposed===profile.sens?'Hold current setting':'Suggested trial'
+ el('before').textContent=profile.sens.toFixed(3)
+ el('after').textContent=r.proposed.toFixed(3)
+ el('reason').textContent=reasons[r.reason]
+ let svg='<g font-family="Segoe UI, sans-serif" font-size="13" fill="#bcc5d2"><path d="M240 28V150" stroke="#b0bac9" stroke-dasharray="3 4"/><text x="240" y="20" text-anchor="middle">On target</text>'
+ for(const [s,y,label,color] of [[r.flick,64,'Flick distance','#beff60'],[r.track,128,'Tracking speed','#69dcf6']]){
+  const delta=s.center===null?null:(s.center-1)*100
+  const x=240+(delta||0)*4
+  svg+='<text x="20" y="'+(y-12)+'">'+label+'</text><text x="460" y="'+(y-12)+'" text-anchor="end" fill="'+color+'">'+(delta===null?'No samples':signed(delta))+'</text><path d="M20 '+y+'H460" stroke="#384150" stroke-width="4"/>'
+  if(delta!==null)svg+='<path d="M240 '+y+'H'+x+'" stroke="'+color+'" stroke-width="5"/><circle cx="'+x+'" cy="'+y+'" r="6" fill="'+color+'"/>'
+ }
+ el('plot').innerHTML=svg+'</g>'
+ el('window').textContent=(r.checkpoint?'Checkpoint at '+Math.floor(r.checkpoint/60)+'m '+Math.floor(r.checkpoint%60)+'s':'Preliminary')+' · '+r.flick.runs+' flick runs · '+r.track.runs+' tracking runs · '+Math.ceil(r.next)+'s until next check'
+}
+function active(index){buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index))}
+buttons.forEach((b,i)=>b.onclick=()=>{
+ replay=null;el('file').value=''
+ inputs.forEach((id,k)=>el(id).value=examples[i][k])
+ active(i);render()
+})
+for(const id of inputs)el(id).oninput=()=>{active(-1);render()}
+el('sens').oninput=el('dpi').oninput=render
+el('file').onchange=async()=>{
+ const file=el('file').files[0]
+ if(!file)return
+ try{
+  if(file.size>5000000)throw Error()
+  const rows=JSON.parse(await file.text())
+  if(!Array.isArray(rows)||!rows.length||!rows.every(r=>r&&Array.isArray(r.events)&&r.events.every(e=>e&&typeof e==='object')&&[r.sens,r.dpi,r.seconds].every(Number.isFinite)))throw Error()
+  replay=rows;active(-1);render()
+ }catch{el('status').textContent='File rejected. Check its size and run format. Previous results are still shown.'}
+}
+buttons[0].click()
+</script>
+</body></html>
