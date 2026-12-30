@@ -58,13 +58,14 @@
     <span id="reactionHint"></span>
     <span id="trialTimes"></span>
    </button>
-   <button hidden id="quitTest">Exit <kbd>Esc</kbd></button>
+   <button hidden id="quitTest">Pause <kbd>Esc</kbd></button>
    <div class="preview"><span></span>Preview</div>
    <button id="expand" data-icon="expand" aria-label="Expand preview" title="Expand preview"></button>
    <div hidden id="hud">
     <div><span>Time</span><b id="time"></b></div><div><span>Score</span><b id="score"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div>
    </div>
-   <div id="inputMode"><span></span> · Esc to exit</div>
+   <div id="startCue" role="status" hidden><i data-icon="mouse"></i><span>Click to start</span></div>
+   <div id="inputMode"><span></span> · Esc to pause</div>
   </div>
   <div class="bar">
    <button id="environment" data-icon="grid" title="Grid settings"><span></span><i data-icon="down"></i></button>
@@ -84,6 +85,22 @@
  </section>
 </main>
 </div>
+<dialog id="pauseMenu" aria-labelledby="pauseHeading" aria-describedby="pauseTaskName pauseStatus">
+ <div class="row">
+  <h2 id="pauseHeading"><i data-icon="pause"></i>Paused</h2>
+  <span id="pauseStatus"></span>
+ </div>
+ <p id="pauseTaskName"></p>
+ <button class="primary" id="resumeTask" data-icon="play" autofocus>Resume task</button>
+ <p id="resumeNote" role="status" hidden></p>
+ <div class="pauseOptions">
+  <button id="pauseSettings" data-icon="gear">Settings<i data-icon="arrow"></i></button>
+  <button id="pauseCrosshair" data-icon="cross">Crosshair<i data-icon="arrow"></i></button>
+  <button id="pauseAnalytics" data-icon="chart">Analytics<i data-icon="arrow"></i></button>
+ </div>
+ <button id="exitTask" data-icon="exit">Exit task</button>
+ <p class="exitHint">Exiting discards this unfinished run.</p>
+</dialog>
 <dialog id="modal" aria-labelledby="heading"><form id="form">
  <div class="row"><h2 id="heading"></h2><button type="button" class="icon" id="closeBtn" aria-label="Close" data-icon="x"></button></div>
  <div id="fields"></div><p id="note"></p>

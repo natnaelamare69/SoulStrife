@@ -5,6 +5,8 @@ let data=JSON.parse(localStorage.vectorAim||'{"custom":[],"runs":[],"sens":0.35,
 // Keep the existing storage key so upgrading the trainer retains local history.
 data.finder??={}
 let sampler=null,analysisRun=null
+const pauseMenu=$('pauseMenu')
+let tickFrame,pausedAt,pausedTime=0,runProfile,mixedSetup=false,ready=false
 function persist(){localStorage.vectorAim=JSON.stringify(data)}
 const targetPresets={Lime:'#bcff47',Red:'#ff414c',Orange:'#ff952b',Yellow:'#ffed00',Cyan:'#00eeff',Purple:'#aa66ff',Pink:'#ff42aa',White:'#ffffff'}
 function targetStyle(color,solid){
@@ -101,6 +103,8 @@ function motion(dt){
 let t,targets=[],yaw,pitch,W,H,F,live=false,elapsed,hits,shots,onTime,last,next,dir,flash,requesting=false
 const rad=Math.PI/180,rand=(a,b)=>a+Math.random()*(b-a)
 const paths={
+ pause:'M7 4h3v16H7zM15 4h3v16h-3z',
+ exit:'M10 4H4v16h6M9 12h12m-5-5 5 5-5 5',
  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
  pulse:'M2 12h5l3-9 4 18 3-9h5',
  game:'M7 6h10q3 0 4 6l1 6q-1 4-5 0l-2-2H9l-2 2q-4 4-5 0l1-6q1-6 4-6zM6 11h4M8 9v4M15 12h.1M18 10h.1',
@@ -281,7 +285,7 @@ function stats(){
  if($('accuracy').textContent!==acc)$('accuracy').textContent=acc
  return {score:s,acc}
 }
-function size(){W=canvas.width=canvas.clientWidth;H=canvas.height=canvas.clientHeight;F=live?W/2/Math.tan(51.5*rad):Math.min(W*.95,H*1.8);if(t)draw()}
+function size(){W=canvas.width=canvas.clientWidth;H=canvas.height=canvas.clientHeight;F=arena.classList.contains('live')?W/2/Math.tan(51.5*rad):Math.min(W*.95,H*1.8);if(t)draw()}
 new ResizeObserver(size).observe(canvas)
 
 function project(p){
@@ -300,10 +304,22 @@ function draw(){
  }
  c.restore()
  paintCross(c,W/2,H/2,data.profiles[data.active])
- analysisRun?.display(performance.now(),yaw,pitch,targets)
+ if(live)analysisRun?.display(ready?null:performance.now()-pausedTime,yaw,pitch,targets)
+}
+function startClock(){
+ ready=false
+ $('startCue').hidden=true
+ cancelAnimationFrame(tickFrame)
+ last=performance.now()
+ tickFrame=requestAnimationFrame(tick)
 }
 function tick(now){
  if(!live)return
+ if(ready){
+  tickFrame=null
+  draw()
+  return
+ }
  let dt=Math.min(seconds-elapsed,Math.max(0,(now-last)/1000));last=now;elapsed+=dt
  const wasOn=t.m>1&&over()>=0; if(t.k!==undefined)motion(dt);else if(t.m>1){
  let p=targets[0]
@@ -317,7 +333,7 @@ function tick(now){
  draw()
  const result=stats()
  if(elapsed>=seconds){finishRun(result);return}
- requestAnimationFrame(tick)
+ tickFrame=requestAnimationFrame(tick)
 }
 function rememberRun(run,points=[]){
  run.at=Date.now()
@@ -338,7 +354,8 @@ function finishRun({score,acc}){
  const measurement=sampler&&AimFinder.complete(data.finder,sampler,seconds)
  if(sampler)data.lastRaw=raw
  const report=analysisRun.finish()
- const run={score,acc,id:t.id,seconds,name,date:new Date().toLocaleString(),sens:data.sens,dpi:data.dpi||800,raw,metrics:report.summary}
+ const setup=mixedSetup?{mixed:true}:runProfile
+ const run={score,acc,id:t.id,seconds,name,date:new Date().toLocaleString(),...setup,metrics:report.summary}
  const saved=rememberRun(run,report.points)
  stop()
  refreshBar()
@@ -346,51 +363,137 @@ function finishRun({score,acc}){
  $('fields').innerHTML='<div id="resultName"></div><div class="stats results"><div><span>Score</span><b>'+score.toLocaleString()+'</b></div><div><span>Accuracy</span><b>'+acc+'</b></div><div><span>Best</span><b>'+$('best').textContent+'</b></div></div>'
  $('resultName').textContent=name
  Dashboard.recap(run,saved)
+ if(mixedSetup)$('note').textContent=detail+' · Mixed settings. Excluded from sensitivity comparisons and recommendations.'
  if(measurement)showMeasurement(measurement)
 }
-function stop(){live=false;sampler=null;analysisRun=null;document.exitPointerLock();arena.classList.remove('live');$('hud').hidden=true;reset();size()}
+function stop(){
+ live=false
+ ready=false
+ $('startCue').hidden=true
+ cancelAnimationFrame(tickFrame)
+ sampler=null
+ analysisRun=null
+ if(document.pointerLockElement===arena)document.exitPointerLock()
+ arena.classList.remove('live')
+ $('hud').hidden=true
+ reset()
+ size()
+}
+function pauseTask(){
+ if(pauseMenu.open||(!live&&!reaction.active))return
+ if(reaction.active){
+  reaction.pause()
+  $('pauseStatus').textContent=$('trialCount').textContent
+ }else{
+  live=false
+  pausedAt=performance.now()
+  cancelAnimationFrame(tickFrame)
+  tickFrame=null
+  sampler?.clear()
+  if(document.pointerLockElement===arena)document.exitPointerLock()
+  if(!ready)stats()
+  $('pauseStatus').textContent=ready?'Ready to start':$('time').textContent+' left · '+$('score').textContent+' pts'
+ }
+ $('pauseTaskName').textContent=t.name
+ $('resumeNote').hidden=true
+ pauseMenu.showModal()
+ pauseMenu.scrollTop=0
+}
+// Escape can both release pointer lock and trigger the browser's dialog cancel action.
+pauseMenu.oncancel=e=>e.preventDefault()
+$('pauseSettings').onclick=()=>$('settings').click()
+$('pauseCrosshair').onclick=()=>$('crossBtn').click()
+$('pauseAnalytics').onclick=()=>$('reviewTask').click()
+$('exitTask').onclick=()=>{
+ pauseMenu.close()
+ if(reaction.active)reaction.exit()
+ else stop()
+}
+$('resumeTask').onclick=()=>{
+ if(reaction.active){
+  pauseMenu.close()
+  reaction.resume()
+ }else if(!requesting)captureMouse()
+}
 async function begin(){
- if(live||requesting||modal.open||$('analyticsPanel').open||$('confirmDelete').open||!$('noTasks').hidden)return
+ if(live||requesting||pauseMenu.open||modal.open||$('analyticsPanel').open||$('confirmDelete').open||!$('noTasks').hidden)return
  if(t===reactionTask)return reaction.begin()
  if(arena.classList.contains('expanded'))enlarge(false)
  document.activeElement.blur()
+ return captureMouse()
+}
+async function captureMouse(){
  unlock();raw=true;requesting=true
  try{try{await arena.requestPointerLock({unadjustedMovement:true})}catch(e){if(e.name!=='NotSupportedError')throw e;raw=false;await arena.requestPointerLock()}}
- catch(e){popup('Mouse capture unavailable','Allow mouse capture in your browser and click Start task again.','OK',()=>{})}
+ catch(e){captureFailed()}
  finally{requesting=false}
 }
+function captureFailed(){
+ if(pauseMenu.open){
+  $('resumeNote').textContent='Mouse capture is unavailable. Wait a moment, then click Resume task again.'
+  $('resumeNote').hidden=false
+ }else if(!modal.open)popup('Mouse capture unavailable','Allow mouse capture in your browser and click Start task again.','OK',()=>{})
+}
+document.onpointerlockerror=captureFailed
 document.onpointerlockchange=()=>{
  if(document.pointerLockElement===arena){
+  if(live)return
+  if(document.hidden||modal.open||$('analyticsPanel').open){
+   document.exitPointerLock()
+   return
+  }
   live=true
   arena.classList.add('live')
   $('inputMode').firstChild.textContent=raw?'Raw input':'Standard input'
   $('hud').hidden=false
-  reset()
-  analysisRun=new Insights.Capture({tracking:t.m>1,single:targets.length===1,seconds})
-  if(t.m>1)analysisRun.track(0,0,targets[0],false,over()>=0)
+  if(!pauseMenu.open){
+   ready=true
+   $('startCue').hidden=false
+   $('startCue').querySelector('span').textContent=t.m>1?'Click to start tracking':'Click to start'
+   tickFrame=null
+   mixedSetup=false
+   pausedTime=0
+   reset()
+   analysisRun=new Insights.Capture({tracking:t.m>1,single:targets.length===1,seconds})
+  }else if(!ready){
+   pausedTime+=performance.now()-pausedAt
+   const profile={...aimProfile(),raw}
+   if(AimFinder.key(runProfile)!==AimFinder.key(profile)){
+    mixedSetup=true
+    sampler=null
+   }
+  }
+  if(pauseMenu.open)pauseMenu.close()
   size()
-  sampler=new AimFinder.Session({...aimProfile(),raw,tracking:t.m>1,moving:t.k!==undefined&&t.v>0})
-  last=performance.now()
-  requestAnimationFrame(tick)
+  if(!ready)startClock()
  }
- else if(live)stop()
+ else if(live)pauseTask()
 }
-document.onvisibilitychange=()=>{if(document.hidden&&live)stop()}
+document.onvisibilitychange=()=>{if(document.hidden)pauseTask()}
+window.addEventListener('blur',pauseTask)
 document.onmousemove=e=>{
  if(!live)return
  const x=yaw,y=pitch
  yaw=Math.max(-48,Math.min(48,x+e.movementX*.07*data.sens))
  pitch=Math.max(-28,Math.min(28,y+e.movementY*.07*data.sens))
  analysisRun?.move(yaw-x,pitch-y)
+ if(ready&&tickFrame==null)tickFrame=requestAnimationFrame(tick)
  sampler?.move(e.timeStamp,x,y,yaw,pitch,Math.abs(yaw)===48||Math.abs(pitch)===28)
 }
 document.onmousedown=e=>{
- if(!live||e.button||t.m>=2)return
+ if(!live||e.button)return
+ if(ready){
+  runProfile={...aimProfile(),raw}
+  sampler=new AimFinder.Session({...runProfile,tracking:t.m>1,moving:t.k!==undefined&&t.v>0})
+  if(t.m>1)analysisRun.track(0,0,targets[0],false,over()>=0)
+  startClock()
+ }
+ if(t.m>=2)return
  const radius=analysisRun?.kind==='single'?targets[0]?.r||t.r:t.r
- const landing=sampler?.shot(e.timeStamp,targets,radius*scale)
+ const landing=shots?sampler?.shot(e.timeStamp,targets,radius*scale):null
  shots++
  const i=over()
- analysisRun?.click(e.timeStamp,elapsed,yaw,pitch,targets,i,project,analysisRun.kind==='single'?landing:null)
+ analysisRun?.click(e.timeStamp-pausedTime,elapsed,yaw,pitch,targets,i,project,analysisRun.kind==='single'?landing:null)
  if(i<0){
   play('miss')
   if(t.k===5)scale=Math.min(1.6,scale+.12)
@@ -448,7 +551,7 @@ function showHistory(scoped){
    records.append(row)
    continue
   }
-  row.querySelector('small').textContent=r.date+(r.sens?' · '+r.sens+' sens · '+r.dpi+' DPI':'')
+  row.querySelector('small').textContent=r.date+(r.mixed?' · Mixed settings':r.sens?' · '+r.sens+' sens · '+r.dpi+' DPI':'')
   row.querySelector('b').textContent=r.score.toLocaleString()+' pts'
   row.querySelector('span').textContent=r.acc
   records.append(row)
@@ -492,6 +595,8 @@ function enlarge(open){
 }
 $('expand').onclick=()=>enlarge(!arena.classList.contains('expanded'))
 document.onkeydown=e=>{
+ if(pauseMenu.open)return
+ if(e.key==='Escape'&&(live||reaction.active)){e.preventDefault();pauseTask();return}
  if(reaction.active){reaction.key(e);return}
  if(modal.open||$('analyticsPanel').open||$('confirmDelete').open||live||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
  if(e.key==='Escape'&&arena.classList.contains('expanded')){enlarge(false);return}

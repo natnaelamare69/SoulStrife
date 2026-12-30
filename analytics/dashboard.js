@@ -9,7 +9,7 @@ const Dashboard=(()=>{
  const when=r=>Number.isFinite(timestamp(r))?new Date(timestamp(r)).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Earlier run'
  const value=r=>isReaction(r)?ms(r.average):r.score.toLocaleString()
  const sign=n=>n>0?'+'+n:String(n)
- const setupName=r=>r.sens?r.sens+' · '+(r.dpi||'?')+' DPI · '+(r.raw===undefined?'legacy':r.raw?'raw':'standard'):'Earlier setup'
+ const setupName=r=>r.mixed?'Mixed settings':r.sens?r.sens+' · '+(r.dpi||'?')+' DPI · '+(r.raw===undefined?'legacy':r.raw?'raw':'standard'):'Earlier setup'
  const profileKey=r=>profile(r)+'/'+(r.metrics?.v||0)
  let group=[],rows=[],focus,view='overview',band=0,dir=-1,scope='recent',generation=0,chartJobs=[]
  function recap(run,saved){
@@ -107,6 +107,7 @@ const Dashboard=(()=>{
   return '<div class="runSelect"><label for="runChoice">Review run</label><select id="runChoice" aria-label="Review run">'+rows.map((r,i)=>'<option value="'+i+'" '+(r===focus?'selected':'')+'>'+(i===0?'Latest · ':'')+when(r)+' · '+value(r)+'</option>').join('')+'</select></div>'
  }
  function coaching(text,ids){
+  if(pauseMenu.open)return block('Practice focus','<p>'+text+'</p>')
   const drills=[...new Set(ids)].map(id=>[...tasks,reactionTask].find(a=>a.id===id&&available(a))).filter(Boolean)
   return '<div class="recommend"><div><h4>'+icon('pulse')+'Practice focus</h4><p>'+text+'</p></div><div class="drillLinks">'+drills.slice(0,3).map(a=>'<button data-practice="'+(a===reactionTask?'reaction':tasks.indexOf(a))+'"><span></span>'+icon('arrow')+'</button>').join('')+'</div></div>'
  }
@@ -197,7 +198,8 @@ const Dashboard=(()=>{
  }
  function sensitivity(){
   const r=rows[0]
-  const pool=group.filter(x=>inPeriod(x)&&x.dpi===r.dpi&&x.raw===r.raw&&x.metrics?.v===r.metrics?.v)
+  if(r.mixed)return empty('Mixed settings','Your input settings changed during this run. Select a fixed setup to compare sensitivities.')
+  const pool=group.filter(x=>!x.mixed&&inPeriod(x)&&x.dpi===r.dpi&&x.raw===r.raw&&x.metrics?.v===r.metrics?.v)
   const settings=[...new Set(pool.map(x=>x.sens))].sort((a,b)=>a-b)
   const result=settings.map(sens=>{
    const sample=pool.filter(x=>x.sens===sens)
@@ -311,6 +313,7 @@ const Dashboard=(()=>{
  }
  function drawView(html){
   content.innerHTML=html
+  if(pauseMenu.open)$q('#compareFinder')?.remove()
   for(const job of chartJobs)job()
   const pick=$q('#runChoice')
   if(pick)pick.onchange=()=>{focus=rows[+pick.value];scope='one';render(false)}

@@ -4,6 +4,26 @@ const {Capture,compare,vector,imbalance,profile,fatigue}=require('./metrics')
 const project=(x,y=0)=>p=>({x:p.x-x,y:p.y-y,r:1})
 const single=()=>new Capture({single:true,seconds:60})
 
+test('The untimed opening shot counts for accuracy without changing click timing',()=>{
+ const s=single(),a={x:10,y:0},b={x:-5,y:0}
+ s.display(null,0,0,[a])
+ s.display(null,4,0,[a])
+ s.click(25000,0,10,0,[a],0,project(10))
+ s.display(25010,10,0,[b])
+ s.click(25210,.21,-3,0,[b],-1,project(-3))
+ const {summary,points}=s.finish()
+ assert.deepEqual(points.map(p=>p.ms),[200,null])
+ assert.equal(summary.time,200)
+ assert.equal(summary.accuracy,50)
+ assert.equal(summary.clicks,2)
+})
+
+test('Mixed input settings stay separate from fixed and legacy setups',()=>{
+ const mixed=profile({mixed:true})
+ assert.notEqual(mixed,profile({}))
+ assert.notEqual(mixed,profile({sens:.35,dpi:800,raw:true}))
+})
+
 test('A miss then a hit is one failed first attempt and one retry',()=>{
  const s=single(),target={x:10,y:0}
  s.display(100,0,0,[target])
