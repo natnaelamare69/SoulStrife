@@ -103,6 +103,8 @@ body:has(.live,.expanded){overflow:hidden}
 #hud b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
 #time{color:var(--lime)}
 #inputMode{bottom:18px;right:18px;padding:8px 12px;font-size:12px}
+#startCue{position:absolute;bottom:clamp(66px,12vh,144px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;background:#10150ef5;color:var(--lime);border:1px solid #bdff5866;border-radius:12px;padding:13px 20px;font-size:17px;font-weight:700;box-shadow:0 5px 25px #0006;pointer-events:none}
+#startCue svg{width:22px;height:22px}
 .bar{height:58px;display:flex;align-items:center;padding:0 21px;gap:clamp(16px,2vw,38px)}
 .bar button{font-size:13px;color:#cdd0d8;font-weight:500}
 .bar svg,.tools svg{color:#a1a7b3}
@@ -123,6 +125,21 @@ dialog::backdrop{background:#050608c9;backdrop-filter:blur(5px)}
 form,#fields{display:grid;gap:17px;grid-template-columns:minmax(0,1fr)}
 form{gap:20px}
 dialog h2{font-size:22px}
+#pauseMenu{width:min(390px,94vw);padding:clamp(16px,3vw,26px);background:#14171b}
+#pauseMenu::backdrop{background:#050609b0;backdrop-filter:blur(3px)}
+#pauseHeading{font-size:26px}
+#pauseHeading svg{color:var(--lime);width:21px;height:21px}
+#pauseStatus{font-variant-numeric:tabular-nums;color:#d2d7df;font-size:13px}
+#pauseTaskName{margin:4px 0 20px;font-size:15px;overflow-wrap:anywhere}
+#pauseMenu button{width:100%;min-height:46px;font-size:15px}
+#pauseMenu :is(#resumeTask,#exitTask){min-height:53px;font-size:17px;font-weight:700}
+#resumeNote{margin-top:12px;color:#ffd09a;font-size:13px}
+.pauseOptions{display:grid;gap:7px;margin:16px 0}
+.pauseOptions button{justify-content:flex-start;gap:13px}
+.pauseOptions i{margin-left:auto;color:var(--dim)}
+#exitTask{background:#442126;color:#ffabb1;border-color:#8e3f49}
+#exitTask:hover{background:#662a31;color:white;border-color:#eb717c}
+.exitHint{text-align:center;font-size:12px;margin-top:9px}
 #fields h3{margin:6px 0 0;color:var(--lime)}
 label{color:#bbc0cb;display:block;font-size:13px;font-weight:500;line-height:1.5;min-width:0}
 label input,label select{display:block;width:100%;font-size:14px;margin-top:7px;font-weight:400;color:white}

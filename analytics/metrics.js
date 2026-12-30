@@ -95,7 +95,8 @@ const Insights=(()=>{
    const {distance,direction,band}=vector(dx,dy)
    const forward=distance>.1?(dx*ex+dy*ey)/distance:null
    const straight=Math.hypot(x-start.x,y-start.y)
-   const hasInterval=single||this.clicks>1
+   // The opening click starts the clock. Its untimed wait has no display timestamp.
+   const hasInterval=Number.isFinite(start.at)&&(single||this.clicks>1)
    this.points.push({hit,band,dir:direction,ms:hasInterval&&at>=start.at?round(at-start.at):null,
     corrected:hit&&firstStop?firstStop.outside:null,
     x:round(ex*1000)/1000,y:round(ey*1000)/1000,forward,
@@ -187,7 +188,7 @@ const Insights=(()=>{
   }
   return matches.sort((a,b)=>b.gap-a.gap)[0]
  }
- function profile(r){return r.id==='reaction'?'reaction':[r.sens,r.dpi,r.raw===true?'raw':r.raw===false?'standard':'unknown'].join('/')}
+ function profile(r){return r.id==='reaction'?'reaction':r.mixed?'mixed':[r.sens,r.dpi,r.raw===true?'raw':r.raw===false?'standard':'unknown'].join('/')}
  function timestamp(r){return r.at??Date.parse(r.date)}
  const performanceValue=r=>r.average??r.score
  function metric(r){

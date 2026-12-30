@@ -7,10 +7,16 @@ A lightweight browser aim trainer for VALORANT players. Practice clicking, track
 Open `index.html` in a desktop browser with mouse capture support. Keep the project files together. No build step, server or account is required.
 
 1. Open Settings and enter your hipfire sensitivity and mouse DPI.
-2. Pick a task. Press Space to start and Esc to exit.
+2. Pick a task and press Space to enter the range. Aim freely, then left-click to start the timer. The first click counts as a shot in clicking drills and starts movement in tracking drills. Press Esc to pause.
 3. Open **Analytics** to compare runs or choose a result in **History**. Personal bests are grouped by task and duration.
 
 Press **/** to search. Star a task to save it to Favorites. Select **New task** to customize the exercise, duration, target radius and target count or speed.
+
+## Pause a task
+
+Press **Esc** during a task to freeze the timer and open **Settings**, **Crosshair** or **Analytics**. Close each panel to return to the pause menu. **Resume task** continues from the same score and target positions. **Exit task** discards the unfinished run. Losing mouse capture or switching windows also pauses training.
+
+Changing sensitivity or DPI takes effect on resume. Runs that use multiple input settings are labeled **Mixed settings** and excluded from sensitivity comparisons and recommendations. Reaction tests retain completed trials and restart an interrupted cue with a fresh delay.
 
 ## Manage tasks
 
@@ -32,7 +38,7 @@ Finish a run and open the review on the results screen. **Analyze** opens the cu
 - **Progress** charts scores, consistency and speed versus accuracy where available. A session check compares the first and last three results after six comparable runs with breaks of up to ten minutes. A decline is a prompt to retest after resting. Changes in pace or attention can also explain it.
 - **Sensitivity** compares median results at different sensitivities for the same task, duration, DPI and input mode. Selecting a row leaves your settings unchanged.
 
-Start with **Headshot Flick** for first-shot accuracy. The timer runs from the target's first displayed frame to your first click, including aiming time. Retries and untouched targets are separate. First-stop corrections are estimates from measurable flicks. Directness compares the angular distance between the start and end of the movement with total mouse travel.
+Start with **Headshot Flick** for first-shot accuracy. The timer runs from the target's first displayed frame to your first click, including aiming time. The opening shot counts toward accuracy but has no timing sample. Retries and untouched targets are separate. First-stop corrections are estimates from measurable flicks. Directness compares the angular distance between the start and end of the movement with total mouse travel.
 
 Grid Shot and other group drills report click accuracy and hits per minute. Ambiguous misses count toward accuracy and stay off the map. Older runs retain their original scores and measurements. Choose **All history** if a legacy date cannot be read by the browser.
 

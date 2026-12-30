@@ -56,7 +56,7 @@ const reaction=(()=>{
   timer=setTimeout(()=>{
    frame=requestAnimationFrame(()=>{
     if(state!=='waiting')return
-    if(document.hidden){exit();return}
+    if(document.hidden){pauseTask();return}
     // Change the visual cue and stamp it on the same frame. No audio cue or fade.
     pad.dataset.state=state='go'
     $('reactionCue').textContent='Click!'
@@ -80,6 +80,11 @@ const reaction=(()=>{
   quit.hidden=true
   pad.blur()
   preview()
+ }
+ function resume(){
+  pad.focus({preventScroll:true})
+  // An interrupted cue needs a fresh random delay to be a valid trial.
+  if(state==='waiting'||state==='go')wait()
  }
  function finish(){
   const average=Math.round(times.reduce((sum,n)=>sum+n,0)/trials)
@@ -116,7 +121,6 @@ const reaction=(()=>{
   paint('result',ms(elapsed),'Click or press Space for the next trial')
  }
  function key(e){
-  if(e.key==='Escape'){e.preventDefault();exit();return}
   if(e.code==='Space'||e.key==='Enter'){
    e.preventDefault()
    if(!e.repeat)press(e.timeStamp)
@@ -128,8 +132,6 @@ const reaction=(()=>{
   press(e.timeStamp)
  }
  pad.onclick=()=>{if(!running()&&!modal.open)begin()}
- quit.onclick=exit
- window.addEventListener('blur',()=>{if(running())exit()})
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&running())exit()})
- return {setup,begin,key,stats,get active(){return running()}}
+ quit.onclick=()=>pauseTask()
+ return {setup,begin,key,stats,pause:clearDelay,resume,exit,get active(){return running()}}
 })()
