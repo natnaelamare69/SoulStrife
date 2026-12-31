@@ -24,7 +24,7 @@ function paintTarget(ctx,x,y,r,look){
   g.addColorStop(.55,look.color)
   g.addColorStop(1,look.edge)
   ctx.fillStyle=g
-  ctx.shadowBlur=18
+  ctx.shadowBlur=18*(ctx===c?pixelsPerUnit:1)
   ctx.shadowColor=look.color+'44'
  }
  ctx.beginPath()
@@ -285,8 +285,21 @@ function stats(){
  if($('accuracy').textContent!==acc)$('accuracy').textContent=acc
  return {score:s,acc}
 }
-function size(){W=canvas.width=canvas.clientWidth;H=canvas.height=canvas.clientHeight;F=arena.classList.contains('live')?W/2/Math.tan(51.5*rad):Math.min(W*.95,H*1.8);if(t)draw()}
-new ResizeObserver(size).observe(canvas)
+let projectedRange=false,pixelsPerUnit=1
+function size(){
+ projectedRange=arena.matches('.live,.expanded')&&t!==reactionTask
+ const view=RangeView.layout(projectedRange?data.resolution:null,arena.clientWidth,arena.clientHeight,projectedRange?window.devicePixelRatio:1)
+ W=view.width
+ H=view.height
+ if(canvas.width!==W)canvas.width=W
+ if(canvas.height!==H)canvas.height=H
+ F=projectedRange?RangeView.focalLength(W):Math.min(W*.95,H*1.8)
+ pixelsPerUnit=view.pixelsPerUnit
+ $('activeResolution').textContent=W+' × '+H
+ if(t)draw()
+}
+new ResizeObserver(size).observe(arena)
+window.addEventListener('resize',size)
 
 function project(p){
  let x=(p.x-yaw)*rad,y=p.y*rad,b=pitch*rad,z=Math.cos(x)*Math.cos(y)*Math.cos(b)+Math.sin(y)*Math.sin(b)
@@ -303,7 +316,7 @@ function draw(){
  paintTarget(c,x,y,r,targetLook)
  }
  c.restore()
- paintCross(c,W/2,H/2,data.profiles[data.active])
+ paintCross(c,W/2,H/2,data.profiles[data.active],pixelsPerUnit)
  if(live)analysisRun?.display(ready?null:performance.now()-pausedTime,yaw,pitch,targets)
 }
 function startClock(){
@@ -474,8 +487,8 @@ window.addEventListener('blur',pauseTask)
 document.onmousemove=e=>{
  if(!live)return
  const x=yaw,y=pitch
- yaw=Math.max(-48,Math.min(48,x+e.movementX*.07*data.sens))
- pitch=Math.max(-28,Math.min(28,y+e.movementY*.07*data.sens))
+ yaw=Math.max(-48,Math.min(48,x+RangeView.degrees(e.movementX,data.sens)))
+ pitch=Math.max(-28,Math.min(28,y+RangeView.degrees(e.movementY,data.sens)))
  analysisRun?.move(yaw-x,pitch-y)
  if(ready&&tickFrame==null)tickFrame=requestAnimationFrame(tick)
  sampler?.move(e.timeStamp,x,y,yaw,pitch,Math.abs(yaw)===48||Math.abs(pitch)===28)
@@ -525,10 +538,41 @@ function field(name,value,min,max,step=1){
 $('settings').onclick=()=>{
  popup('Aim settings','','Save settings',()=>{
   if(data.sens!==+s.value||(data.dpi||800)!==+dpi.value)delete data.previousSens
-  data.dpi=+dpi.value;data.sens=+s.value;persist();draw()
+  data.dpi=+dpi.value
+  data.sens=+s.value
+  data.resolution=resolution.value==='custom'?width.valueAsNumber+'x'+height.valueAsNumber:resolution.value
+  persist()
+  size()
  })
- let s=field('VALORANT sensitivity',data.sens,.001,10,.001),dpi=field('Mouse DPI',data.dpi||800,50,100000)
- s.oninput=dpi.oninput=()=>{$('note').textContent=(360*2.54/(.07*s.value*dpi.value)).toFixed(2)+' cm per 360° · '+(s.value*dpi.value).toFixed(1)+' eDPI. Hipfire uses 0.07° × sensitivity per count and 103° horizontal FOV. Match your mouse DPI. Standard input may include acceleration.'};s.oninput()
+ const s=field('VALORANT sensitivity',data.sens,.001,10,.001),dpi=field('Mouse DPI',data.dpi||800,50,100000)
+ const resolution=field('Range resolution','',[])
+ resolution.id='resolution'
+ resolution.add(new Option('Auto · Match window','auto'))
+ for(const value of RangeView.presets)resolution.add(new Option(value.replace('x',' × '),value))
+ resolution.add(new Option('Custom…','custom'))
+ const saved=RangeView.dimensions(data.resolution)
+ resolution.value=!saved?'auto':RangeView.presets.includes(data.resolution)?data.resolution:'custom'
+ const custom=document.createElement('div')
+ custom.id='customResolution'
+ const width=field('Width (px)',saved?.width??1920,640,4096)
+ const height=field('Height (px)',saved?.height??1080,360,2160)
+ custom.append(width.parentElement,height.parentElement)
+ const hint=document.createElement('p')
+ hint.id='resolutionHint'
+ $('fields').append(custom,hint)
+ function updateResolution(){
+  const manual=resolution.value==='custom'
+  custom.hidden=width.disabled=height.disabled=!manual
+  height.setCustomValidity(manual&&height.valueAsNumber>width.valueAsNumber?'Height must be at most the width.':'')
+  hint.textContent=resolution.value==='auto'?'The range follows the window size and display scaling.':'The range fits the window without stretching. A different aspect ratio adds black bars.'
+ }
+ resolution.onchange=width.oninput=height.oninput=updateResolution
+ updateResolution()
+ s.oninput=dpi.oninput=()=>{
+  const edpi=s.valueAsNumber*dpi.valueAsNumber
+  $('note').textContent=edpi>0?(360*2.54/RangeView.degrees(dpi.valueAsNumber,s.valueAsNumber)).toFixed(2)+' cm per 360° · '+edpi.toFixed(1)+' eDPI. All resolutions use the same sensitivity and 103° horizontal FOV. Standard input may include acceleration.':'Enter a positive sensitivity and DPI.'
+ }
+ s.oninput()
 }
 function showHistory(scoped){
  const results=scoped?currentRuns():data.runs

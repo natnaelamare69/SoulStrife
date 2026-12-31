@@ -12,6 +12,12 @@ Open `index.html` in a desktop browser with mouse capture support. Keep the proj
 
 Press **/** to search. Star a task to save it to Favorites. Select **New task** to customize the exercise, duration, target radius and target count or speed.
 
+## Range resolution
+
+Open **Settings → Range resolution** before training or from the pause menu. **Auto** follows the window size and display scaling. Choose a preset or enter a **Custom** width and height to keep the same render resolution across window sizes. The setting applies to clicking and tracking drills and the expanded preview. It leaves your desktop resolution unchanged.
+
+The range keeps its aspect ratio, adding black bars when needed. Match the aspect ratio you use in VALORANT for a similar view. Each mouse count turns the camera by 0.07° × sensitivity, with a 103° horizontal field of view. Changing the displayed width can still affect how far a target appears to move on your screen. The active resolution and mouse input mode appear in the lower right during practice.
+
 ## Pause a task
 
 Press **Esc** during a task to freeze the timer and open **Settings**, **Crosshair** or **Analytics**. Close each panel to return to the pause menu. **Resume task** continues from the same score and target positions. **Exit task** discards the unfinished run. Losing mouse capture or switching windows also pauses training.
@@ -53,7 +59,7 @@ The shot map stores up to 100 endpoints per distance band per run in IndexedDB. 
 With Node.js installed, run the following from the repository root.
 
 ```sh
-node --test aim-finder.test.js sensitivity-study/model.test.js analytics/metrics.test.js
+node --test range.test.js aim-finder.test.js sensitivity-study/model.test.js analytics/metrics.test.js
 ```
 
 SoulStrife is an independent practice tool. Benchmark drills are inspired by the [Voltaic VALORANT guide](https://voltaic.gg/resources/valorant-benchmarks-guide) and do not produce official rankings. Browser input and display latency can affect measurements.
